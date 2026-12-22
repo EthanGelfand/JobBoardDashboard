@@ -42,11 +42,16 @@ def main():
 
     jobs, failures = search_jobs(hospitals, roles, strict, str(csv_path))
 
-    # Only the page data goes in docs/, so GitHub Pages serves just this file
-    payload = {"generated_at": now.strftime("%Y-%m-%d %H:%M %Z"),
-               "count": len(jobs), "failures": failures, "jobs": jobs}
-    (page_dir / "jobs_latest.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Overwrite the page data only if this run found jobs, or if every
+    # search finished without errors. A run where everything was blocked
+    # keeps the last good results on the page.
+    if jobs or not failures:
+        payload = {"generated_at": now.strftime("%Y-%m-%d %H:%M %Z"),
+                   "count": len(jobs), "failures": failures, "jobs": jobs}
+        (page_dir / "jobs_latest.json").write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    else:
+        print("No results this run, so the last saved jobs_latest.json was kept.")
 
     if failures:
         print(f"Some searches failed: {', '.join(failures)}")
