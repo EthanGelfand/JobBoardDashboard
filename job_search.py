@@ -38,9 +38,22 @@ HOSPITALS = {
 }
 
 DEFAULT_ROLES = ["Clinical Research Coordinator"]
-PAGE_SIZE = 20  # Workday's maximum per request
+PAGE_SIZE = 20       # Workday's maximum per request
+MAX_ATTEMPTS = 4     # tries per page when the site returns 429
+PAGE_DELAY = 2       # seconds between pages of results
+SEARCH_DELAY = 3     # seconds between separate searches
 FIELDS = ["hospital", "title", "location", "posted", "job_id",
           "role_searched", "url", "date_pulled"]
+
+
+def post_with_retry(session, url, payload):
+    """POST once, retrying with a growing wait if the site says 429 Too Many Requests."""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        response = session.post(url, timeout=30, json=payload)
+        if response.status_code != 429 or attempt == MAX_ATTEMPTS:
+            return response
+        time.sleep(10 * attempt)  # wait 10, 20, then 30 seconds
+    return response
 
 
 def search_workday(board, query, session):
@@ -50,11 +63,11 @@ def search_workday(board, query, session):
     offset, total = 0, None
 
     while True:
-        response = session.post(api, timeout=30, json={
+        response = post_with_retry(session, api, {
             "appliedFacets": {}, "limit": PAGE_SIZE,
             "offset": offset, "searchText": query,
         })
-        response.raise_for_status()
+        response.raise_for_status()  # a 429 that persists raises here
         data = response.json()
         postings = data.get("jobPostings", [])
         if total is None:  # only trust the count from the first page
@@ -75,7 +88,7 @@ def search_workday(board, query, session):
         offset += PAGE_SIZE
         if not postings or offset >= total:
             break
-        time.sleep(0.5)  # be polite to the server
+        time.sleep(PAGE_DELAY)  # be polite to the server
 
 
 # Non-Workday sites get their own function, registered here.
@@ -127,6 +140,7 @@ def search_jobs(hospitals=None, roles=None, strict_titles=True,
     for key in hospitals:
         board = HOSPITALS[key]
         for role in roles:
+            time.sleep(SEARCH_DELAY)  # spacing between searches
             print(f"{board['name']}: searching '{role}'...")
             kept = 0
             try:
