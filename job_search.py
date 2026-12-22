@@ -26,22 +26,22 @@ HOSPITALS = {
     "bmc": {"name": "Boston Medical Center", "type": "workday",
             "host": "bmc.wd1.myworkdayjobs.com",
             "tenant": "bmc", "site": "BMC"},
-    "southshore": {"name": "South Shore Health", "type": "workday",
-                   "host": "southshorehealth.wd5.myworkdayjobs.com",
-                   "tenant": "southshorehealth", "site": "SSH_Careers"},
     "bilh": {"name": "Beth Israel Lahey Health", "type": "workday",
              "host": "bilh.wd1.myworkdayjobs.com",
              "tenant": "bilh", "site": "External"},
     "danafarber": {"name": "Dana-Farber", "type": "workday",
                    "host": "danafarber.wd5.myworkdayjobs.com",
                    "tenant": "danafarber", "site": "dana-farber"},
+    "atrius": {"name": "Atrius Health", "type": "workday",
+               "host": "TENANT.wd1.myworkdayjobs.com",
+               "tenant": "TENANT", "site": "SITE"},
 }
 
 DEFAULT_ROLES = ["Clinical Research Coordinator"]
 PAGE_SIZE = 20       # Workday's maximum per request
 MAX_ATTEMPTS = 4     # tries per page when the site returns 429
 PAGE_DELAY = 2       # seconds between pages of results
-SEARCH_DELAY = 3     # seconds between separate searches
+SEARCH_DELAY = 1     # seconds between separate searches
 FIELDS = ["hospital", "title", "location", "posted", "job_id",
           "role_searched", "url", "date_pulled"]
 

@@ -15,7 +15,7 @@ For macOS and Linux:
 HOSPITALS=mgb,tufts ROLES="Research Assistant" CSV_DIR=output PAGE_DIR=docs python job_search_runner.py
 
 For Windows PowerShell:
-$env:HOSPITALS="mgb"; $env:ROLES="Research Assistant"; $env:CSV_DIR="output"; $env:PAGE_DIR="docs"
+$env:HOSPITALS="all"; $env:ROLES="Clinical Research Coordinator,Clinical Research Assistant,Genetic Counseling Assistant"; $env:CSV_DIR="output"; $env:PAGE_DIR="docs"
 python job_search_runner.py
 
 

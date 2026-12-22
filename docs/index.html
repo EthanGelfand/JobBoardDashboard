@@ -6,80 +6,154 @@
   <title>Research Job Board</title>
   <style>
     :root {
-      --bg: #f5f7fb; --card: #ffffff; --text: #1d2433; --muted: #5f6b7a;
-      --accent: #1f6feb; --border: #dfe5ee; --warn-bg: #fff4d6; --warn-text: #7a5300;
+      --bg: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --line: #d0d7de;
+      --soft: #f6f8fa;
+      --accent: #0b5cad;
+      --warn-bg: #fff8e1;
+      --warn-line: #e0c46c;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0f141c; --card: #171e29; --text: #e6ebf2; --muted: #9aa6b6;
-        --accent: #58a6ff; --border: #2a3445; --warn-bg: #3a2e10; --warn-text: #ffd76a;
+        --bg: #0d1117;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --line: #30363d;
+        --soft: #161b22;
+        --accent: #4493f8;
+        --warn-bg: #2b2410;
+        --warn-line: #7d6a1f;
       }
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-           background: var(--bg); color: var(--text); line-height: 1.45; }
-    header { background: var(--accent); color: #fff; padding: 2rem 1.25rem; }
-    header h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
-    header p { margin: 0; opacity: 0.9; }
-    main { max-width: 1000px; margin: 0 auto; padding: 1.25rem; }
 
-    .stats { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-            padding: 0.75rem 1rem; min-width: 150px; }
-    .stat strong { display: block; font-size: 1.5rem; }
-    .stat span { color: var(--muted); font-size: 0.9rem; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+    }
 
-    .warning { background: var(--warn-bg); color: var(--warn-text); padding: 0.75rem 1rem;
-               border-radius: 10px; margin-bottom: 1rem; display: none; }
+    .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
 
-    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.5rem;
-                margin-bottom: 0.75rem; }
-    input, select, button { font: inherit; padding: 0.6rem 0.75rem; border-radius: 8px;
-                            border: 1px solid var(--border); background: var(--card); color: var(--text); }
-    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button:hover { opacity: 0.9; }
-    .toolbar { display: flex; justify-content: space-between; align-items: center;
-               flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; color: var(--muted); }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.25rem; }
+    #updated { margin: 0; color: var(--muted); font-size: 0.9rem; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-            padding: 1rem 1.1rem; margin-bottom: 0.75rem; }
-    .card h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
-    .card h2 a { color: var(--accent); text-decoration: none; }
-    .card h2 a:hover { text-decoration: underline; }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
-    .badge { background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
-             padding: 0.15rem 0.6rem; color: var(--muted); }
-    .badge.hospital { color: var(--accent); border-color: var(--accent); font-weight: 600; }
-    .empty { text-align: center; color: var(--muted); padding: 2rem; }
+    .summary { display: flex; gap: 2rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .summary div { font-size: 0.9rem; color: var(--muted); }
+    .summary strong { display: block; font-size: 1.25rem; color: var(--text); font-weight: 600; }
 
-    footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem; }
+    .warning {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 6px;
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    input, select, button {
+      font: inherit;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      min-width: 0;
+    }
+    input:focus, select:focus, button:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    button {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover { opacity: 0.92; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      background: var(--soft);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.title a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    td.title a:hover { text-decoration: underline; }
+    td.muted { color: var(--muted); white-space: nowrap; }
+
+    .empty { padding: 2rem; text-align: center; color: var(--muted); }
+
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
     footer a { color: var(--accent); }
 
-    @media (max-width: 700px) {
-      .controls { grid-template-columns: 1fr; }
+    @media (max-width: 760px) {
+      .filters { grid-template-columns: 1fr; }
+      .summary { gap: 1.25rem; }
+      th, td { padding: 0.5rem; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Research Job Board</h1>
-    <p id="updated">Loading latest results...</p>
-  </header>
+  <div class="page">
+    <header>
+      <h1>Research Job Board</h1>
+      <p id="updated">Loading latest results...</p>
+    </header>
 
-  <main>
-    <div class="stats">
-      <div class="stat"><strong id="stat-total">–</strong><span>Jobs found</span></div>
-      <div class="stat"><strong id="stat-hospitals">–</strong><span>Hospitals with matches</span></div>
-      <div class="stat"><strong id="stat-showing">–</strong><span>Showing now</span></div>
+    <div class="summary">
+      <div><strong id="stat-total">–</strong>Jobs found</div>
+      <div><strong id="stat-hospitals">–</strong>Hospitals with matches</div>
+      <div><strong id="stat-showing">–</strong>Showing now</div>
     </div>
 
     <div class="warning" id="warning"></div>
 
-    <div class="controls">
+    <div class="filters">
       <input type="search" id="search" placeholder="Search title, location, or job ID">
       <select id="hospital"><option value="">All hospitals</option></select>
       <select id="role"><option value="">All roles</option></select>
       <select id="sort">
+        <option value="posted">Sort: Newest posted</option>
         <option value="hospital">Sort: Hospital</option>
         <option value="title">Sort: Title A–Z</option>
         <option value="location">Sort: Location</option>
@@ -88,22 +162,34 @@
 
     <div class="toolbar">
       <span id="count"></span>
-      <button id="download">Download these results (Excel)</button>
+      <button id="download" type="button">Download CSV for Excel</button>
     </div>
 
-    <div id="results"></div>
-  </main>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Hospital</th>
+            <th>Title</th>
+            <th>Location</th>
+            <th>Posted</th>
+            <th>Job ID</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" style="display: none;"></div>
+    </div>
 
-  <footer>
-    Results refresh automatically each morning.
-    <br>
-    <a href="https://github.com/EthanGelfand/JobBoardDashboard/actions/workflows/job_search.yml">Run a search now</a>
-    (requires a GitHub login; the page updates a few minutes after the run finishes)
-  </footer>
+    <footer>
+      Results refresh automatically each morning.
+      <a href="https://github.com/EthanGelfand/JobBoardDashboard/actions/workflows/job_search.yml">Run a search now</a>
+      (requires a GitHub login; the page updates a few minutes after the run finishes).
+    </footer>
+  </div>
 
   <script>
     let allJobs = [];
-    let latestData = null;
 
     const el = id => document.getElementById(id);
 
@@ -116,13 +202,23 @@
       }
     }
 
+    // Turns "Posted Today", "Posted 3 Days Ago", or "Posted 30+ Days Ago"
+    // into a number of days. Unknown dates sort to the end.
+    function postedDaysAgo(text) {
+      const value = (text || "").toLowerCase();
+      if (value.includes("today")) return 0;
+      if (value.includes("yesterday")) return 1;
+      const match = value.match(/(\d+)\+?\s*day/);
+      return match ? parseInt(match[1], 10) : 9999;
+    }
+
     function applyFilters() {
       const term = el("search").value.trim().toLowerCase();
       const hospital = el("hospital").value;
       const role = el("role").value;
       const sortBy = el("sort").value;
 
-      let jobs = allJobs.filter(job => {
+      const jobs = allJobs.filter(job => {
         if (hospital && job.hospital !== hospital) return false;
         if (role && job.role_searched !== role) return false;
         if (term) {
@@ -133,58 +229,60 @@
         return true;
       });
 
-      jobs.sort((a, b) => (a[sortBy] || "").localeCompare(b[sortBy] || ""));
+      if (sortBy === "posted") {
+        jobs.sort((a, b) => postedDaysAgo(a.posted) - postedDaysAgo(b.posted));
+      } else {
+        jobs.sort((a, b) => (a[sortBy] || "").localeCompare(b[sortBy] || ""));
+      }
       return jobs;
+    }
+
+    function cell(text, className) {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      td.textContent = text || "";
+      return td;
     }
 
     function render() {
       const jobs = applyFilters();
-      const results = el("results");
-      results.textContent = "";
+      const rows = el("rows");
+      const empty = el("empty");
+      rows.textContent = "";
 
       el("stat-showing").textContent = jobs.length;
       el("count").textContent = `${jobs.length} of ${allJobs.length} jobs`;
 
       if (jobs.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "empty";
         empty.textContent = allJobs.length
-          ? "No jobs match these filters. Try clearing the search box."
+          ? "No jobs match these filters."
           : "No jobs were found in the latest search.";
-        results.appendChild(empty);
+        empty.style.display = "block";
         return;
       }
+      empty.style.display = "none";
 
       for (const job of jobs) {
-        const card = document.createElement("article");
-        card.className = "card";
+        const row = document.createElement("tr");
 
-        const heading = document.createElement("h2");
+        const titleCell = document.createElement("td");
+        titleCell.className = "title";
         const link = document.createElement("a");
         link.href = job.url;
         link.target = "_blank";
         link.rel = "noopener";
         link.textContent = job.title || "Untitled position";
-        heading.appendChild(link);
+        titleCell.appendChild(link);
 
-        const badges = document.createElement("div");
-        badges.className = "badges";
-        addBadge(badges, job.hospital, "hospital");
-        addBadge(badges, job.location);
-        addBadge(badges, job.posted);
-        addBadge(badges, job.job_id ? `ID ${job.job_id}` : "");
-
-        card.append(heading, badges);
-        results.appendChild(card);
+        row.append(
+          cell(job.hospital),
+          titleCell,
+          cell(job.location),
+          cell(job.posted, "muted"),
+          cell(job.job_id, "muted")
+        );
+        rows.appendChild(row);
       }
-    }
-
-    function addBadge(parent, text, extraClass) {
-      if (!text) return;
-      const badge = document.createElement("span");
-      badge.className = extraClass ? `badge ${extraClass}` : "badge";
-      badge.textContent = text;
-      parent.appendChild(badge);
     }
 
     function csvEscape(value) {
@@ -200,7 +298,7 @@
       for (const job of jobs) {
         lines.push(columns.map(column => csvEscape(job[column])).join(","));
       }
-      // The BOM (\uFEFF) makes Excel read special characters correctly
+      // The byte order mark (\uFEFF) makes Excel read special characters correctly
       const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
@@ -219,7 +317,6 @@
         return response.json();
       })
       .then(data => {
-        latestData = data;
         allJobs = data.jobs || [];
 
         el("updated").textContent = `Last updated ${data.generated_at}`;
@@ -238,7 +335,8 @@
       })
       .catch(error => {
         el("updated").textContent = "Could not load the latest results.";
-        el("results").textContent = `Error: ${error.message}`;
+        el("empty").textContent = `Error: ${error.message}`;
+        el("empty").style.display = "block";
       });
 
     el("search").addEventListener("input", render);
