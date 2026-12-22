@@ -1,0 +1,31 @@
+Local testing
+
+1. Install dependencies (inside your activated virtual environment)
+
+For macOS and Linux:
+pip install -r requirements.txt
+
+For Windows PowerShell:
+python -m pip install -r requirements.txt
+
+
+2. Run a test
+
+For macOS and Linux:
+HOSPITALS=mgb,tufts ROLES="Research Assistant" CSV_DIR=output PAGE_DIR=docs python job_search_runner.py
+
+For Windows PowerShell:
+$env:HOSPITALS="mgb"; $env:ROLES="Research Assistant"; $env:CSV_DIR="output"; $env:PAGE_DIR="docs"
+python job_search_runner.py
+
+
+3. Check the results
+
+- output/jobs_YYYYMMDD_HHMM.csv: the full results, opens in Excel
+- docs/jobs_latest.json: the data the web page reads
+
+To preview the web page, run this from the project folder:
+cd docs
+python -m http.server 8000
+
+Then open http://localhost:8000 in your browser.
