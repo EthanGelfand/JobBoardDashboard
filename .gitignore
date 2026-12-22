@@ -1,0 +1,11 @@
+# Virtual environments
+.venv/
+venev/
+
+# Generated job search output (CSVs stay local; docs/jobs_latest.json is committed by the bot)
+output/
+test_output/
+
+# Python cache
+__pycache__/
+*.pyc

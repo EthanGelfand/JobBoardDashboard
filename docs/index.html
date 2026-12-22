@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Job Board</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
+    h1 { margin-bottom: 0.25rem; }
+    .meta { color: #666; margin-bottom: 1rem; }
+    input { padding: 0.5rem; width: 320px; max-width: 100%; margin-bottom: 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+    th { background: #f4f4f4; position: sticky; top: 0; }
+    a { color: #0a5bc4; }
+    .failures { background: #fff3cd; padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Hospital Job Board</h1>
+  <div class="meta" id="meta">Loading...</div>
+  <div id="failures"></div>
+  <input type="text" id="filter" placeholder="Filter by title, hospital, or location">
+  <table>
+    <thead>
+      <tr><th>Hospital</th><th>Title</th><th>Location</th><th>Posted</th><th>Job ID</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    let allJobs = [];
+
+    function render() {
+      const term = document.getElementById("filter").value.toLowerCase();
+      const body = document.getElementById("rows");
+      body.textContent = "";
+
+      const shown = allJobs.filter(job =>
+        [job.hospital, job.title, job.location].join(" ").toLowerCase().includes(term)
+      );
+
+      for (const job of shown) {
+        const row = document.createElement("tr");
+        const titleCell = document.createElement("td");
+        const link = document.createElement("a");
+        link.href = job.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = job.title;
+        titleCell.appendChild(link);
+
+        row.append(cell(job.hospital), titleCell, cell(job.location),
+                   cell(job.posted), cell(job.job_id));
+        body.appendChild(row);
+      }
+      document.getElementById("meta").textContent =
+        `Showing ${shown.length} of ${allJobs.length} jobs`;
+    }
+
+    function cell(text) {
+      const td = document.createElement("td");
+      td.textContent = text || "";
+      return td;
+    }
+
+    fetch("jobs_latest.json")
+      .then(response => {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+      })
+      .then(data => {
+        allJobs = data.jobs;
+        document.getElementById("meta").textContent =
+          `Last updated ${data.generated_at} · ${data.count} jobs`;
+        if (data.failures.length) {
+          document.getElementById("failures").innerHTML =
+            `<div class="failures">Failed searches: ${data.failures.join(", ")}</div>`;
+        }
+        render();
+      })
+      .catch(error => {
+        document.getElementById("meta").textContent =
+          `Could not load jobs_latest.json (${error}).`;
+      });
+
+    document.getElementById("filter").addEventListener("input", render);
+  </script>
+</body>
+</html>
