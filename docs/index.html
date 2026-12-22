@@ -3,88 +3,249 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hospital Job Board</title>
+  <title>Research Job Board</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
-    h1 { margin-bottom: 0.25rem; }
-    .meta { color: #666; margin-bottom: 1rem; }
-    input { padding: 0.5rem; width: 320px; max-width: 100%; margin-bottom: 1rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; vertical-align: top; }
-    th { background: #f4f4f4; position: sticky; top: 0; }
-    a { color: #0a5bc4; }
-    .failures { background: #fff3cd; padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem; }
+    :root {
+      --bg: #f5f7fb; --card: #ffffff; --text: #1d2433; --muted: #5f6b7a;
+      --accent: #1f6feb; --border: #dfe5ee; --warn-bg: #fff4d6; --warn-text: #7a5300;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c; --card: #171e29; --text: #e6ebf2; --muted: #9aa6b6;
+        --accent: #58a6ff; --border: #2a3445; --warn-bg: #3a2e10; --warn-text: #ffd76a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+           background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { background: var(--accent); color: #fff; padding: 2rem 1.25rem; }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    header p { margin: 0; opacity: 0.9; }
+    main { max-width: 1000px; margin: 0 auto; padding: 1.25rem; }
+
+    .stats { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+            padding: 0.75rem 1rem; min-width: 150px; }
+    .stat strong { display: block; font-size: 1.5rem; }
+    .stat span { color: var(--muted); font-size: 0.9rem; }
+
+    .warning { background: var(--warn-bg); color: var(--warn-text); padding: 0.75rem 1rem;
+               border-radius: 10px; margin-bottom: 1rem; display: none; }
+
+    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.5rem;
+                margin-bottom: 0.75rem; }
+    input, select, button { font: inherit; padding: 0.6rem 0.75rem; border-radius: 8px;
+                            border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { opacity: 0.9; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center;
+               flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; color: var(--muted); }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 1rem 1.1rem; margin-bottom: 0.75rem; }
+    .card h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+    .card h2 a { color: var(--accent); text-decoration: none; }
+    .card h2 a:hover { text-decoration: underline; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
+    .badge { background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+             padding: 0.15rem 0.6rem; color: var(--muted); }
+    .badge.hospital { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .empty { text-align: center; color: var(--muted); padding: 2rem; }
+
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem; }
+    footer a { color: var(--accent); }
+
+    @media (max-width: 700px) {
+      .controls { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h1>Hospital Job Board</h1>
-  <div class="meta" id="meta">Loading...</div>
-  <div id="failures"></div>
-  <input type="text" id="filter" placeholder="Filter by title, hospital, or location">
-  <table>
-    <thead>
-      <tr><th>Hospital</th><th>Title</th><th>Location</th><th>Posted</th><th>Job ID</th></tr>
-    </thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <header>
+    <h1>Research Job Board</h1>
+    <p id="updated">Loading latest results...</p>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="stat"><strong id="stat-total">–</strong><span>Jobs found</span></div>
+      <div class="stat"><strong id="stat-hospitals">–</strong><span>Hospitals with matches</span></div>
+      <div class="stat"><strong id="stat-showing">–</strong><span>Showing now</span></div>
+    </div>
+
+    <div class="warning" id="warning"></div>
+
+    <div class="controls">
+      <input type="search" id="search" placeholder="Search title, location, or job ID">
+      <select id="hospital"><option value="">All hospitals</option></select>
+      <select id="role"><option value="">All roles</option></select>
+      <select id="sort">
+        <option value="hospital">Sort: Hospital</option>
+        <option value="title">Sort: Title A–Z</option>
+        <option value="location">Sort: Location</option>
+      </select>
+    </div>
+
+    <div class="toolbar">
+      <span id="count"></span>
+      <button id="download">Download these results (Excel)</button>
+    </div>
+
+    <div id="results"></div>
+  </main>
+
+  <footer>
+    Results refresh automatically each weekday morning.
+    <br>
+    <a href="https://github.com/EthanGelfand/JobBoardDashboard/actions/workflows/job_search.yml">Run a search now</a>
+    (requires a GitHub login; the page updates a few minutes after the run finishes)
+  </footer>
 
   <script>
     let allJobs = [];
+    let latestData = null;
+
+    const el = id => document.getElementById(id);
+
+    function fillSelect(select, values) {
+      for (const value of values) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      }
+    }
+
+    function applyFilters() {
+      const term = el("search").value.trim().toLowerCase();
+      const hospital = el("hospital").value;
+      const role = el("role").value;
+      const sortBy = el("sort").value;
+
+      let jobs = allJobs.filter(job => {
+        if (hospital && job.hospital !== hospital) return false;
+        if (role && job.role_searched !== role) return false;
+        if (term) {
+          const haystack = [job.title, job.location, job.job_id, job.hospital]
+            .join(" ").toLowerCase();
+          if (!haystack.includes(term)) return false;
+        }
+        return true;
+      });
+
+      jobs.sort((a, b) => (a[sortBy] || "").localeCompare(b[sortBy] || ""));
+      return jobs;
+    }
 
     function render() {
-      const term = document.getElementById("filter").value.toLowerCase();
-      const body = document.getElementById("rows");
-      body.textContent = "";
+      const jobs = applyFilters();
+      const results = el("results");
+      results.textContent = "";
 
-      const shown = allJobs.filter(job =>
-        [job.hospital, job.title, job.location].join(" ").toLowerCase().includes(term)
-      );
+      el("stat-showing").textContent = jobs.length;
+      el("count").textContent = `${jobs.length} of ${allJobs.length} jobs`;
 
-      for (const job of shown) {
-        const row = document.createElement("tr");
-        const titleCell = document.createElement("td");
+      if (jobs.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = allJobs.length
+          ? "No jobs match these filters. Try clearing the search box."
+          : "No jobs were found in the latest search.";
+        results.appendChild(empty);
+        return;
+      }
+
+      for (const job of jobs) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const heading = document.createElement("h2");
         const link = document.createElement("a");
         link.href = job.url;
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = job.title;
-        titleCell.appendChild(link);
+        link.textContent = job.title || "Untitled position";
+        heading.appendChild(link);
 
-        row.append(cell(job.hospital), titleCell, cell(job.location),
-                   cell(job.posted), cell(job.job_id));
-        body.appendChild(row);
+        const badges = document.createElement("div");
+        badges.className = "badges";
+        addBadge(badges, job.hospital, "hospital");
+        addBadge(badges, job.location);
+        addBadge(badges, job.posted);
+        addBadge(badges, job.job_id ? `ID ${job.job_id}` : "");
+
+        card.append(heading, badges);
+        results.appendChild(card);
       }
-      document.getElementById("meta").textContent =
-        `Showing ${shown.length} of ${allJobs.length} jobs`;
     }
 
-    function cell(text) {
-      const td = document.createElement("td");
-      td.textContent = text || "";
-      return td;
+    function addBadge(parent, text, extraClass) {
+      if (!text) return;
+      const badge = document.createElement("span");
+      badge.className = extraClass ? `badge ${extraClass}` : "badge";
+      badge.textContent = text;
+      parent.appendChild(badge);
     }
 
-    fetch("jobs_latest.json")
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function downloadCsv() {
+      const jobs = applyFilters();
+      const columns = ["hospital", "title", "location", "posted", "job_id",
+                       "role_searched", "url", "date_pulled"];
+      const lines = [columns.join(",")];
+      for (const job of jobs) {
+        lines.push(columns.map(column => csvEscape(job[column])).join(","));
+      }
+      // The BOM (\uFEFF) makes Excel read special characters correctly
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `job_results_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function unique(values) {
+      return [...new Set(values.filter(Boolean))].sort();
+    }
+
+    fetch("jobs_latest.json", { cache: "no-store" })
       .then(response => {
-        if (!response.ok) throw new Error(response.status);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
       })
       .then(data => {
-        allJobs = data.jobs;
-        document.getElementById("meta").textContent =
-          `Last updated ${data.generated_at} · ${data.count} jobs`;
-        if (data.failures.length) {
-          document.getElementById("failures").innerHTML =
-            `<div class="failures">Failed searches: ${data.failures.join(", ")}</div>`;
+        latestData = data;
+        allJobs = data.jobs || [];
+
+        el("updated").textContent = `Last updated ${data.generated_at}`;
+        el("stat-total").textContent = allJobs.length;
+        el("stat-hospitals").textContent = unique(allJobs.map(j => j.hospital)).length;
+
+        fillSelect(el("hospital"), unique(allJobs.map(j => j.hospital)));
+        fillSelect(el("role"), unique(allJobs.map(j => j.role_searched)));
+
+        if (data.failures && data.failures.length) {
+          const warning = el("warning");
+          warning.textContent = `Some searches could not finish: ${data.failures.join(", ")}. Results from other hospitals are still shown.`;
+          warning.style.display = "block";
         }
         render();
       })
       .catch(error => {
-        document.getElementById("meta").textContent =
-          `Could not load jobs_latest.json (${error}).`;
+        el("updated").textContent = "Could not load the latest results.";
+        el("results").textContent = `Error: ${error.message}`;
       });
 
-    document.getElementById("filter").addEventListener("input", render);
+    el("search").addEventListener("input", render);
+    el("hospital").addEventListener("change", render);
+    el("role").addEventListener("change", render);
+    el("sort").addEventListener("change", render);
+    el("download").addEventListener("click", downloadCsv);
   </script>
 </body>
 </html>
