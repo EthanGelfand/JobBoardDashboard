@@ -189,6 +189,7 @@
   </div>
 
   <script>
+    const TIME_ZONE = "America/New_York";
     let allJobs = [];
 
     const el = id => document.getElementById(id);
@@ -200,6 +201,24 @@
         option.textContent = value;
         select.appendChild(option);
       }
+    }
+
+    // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
+    // Falls back to the text the runner saved if no exact timestamp exists.
+    function formatUpdateTime(data) {
+      if (data.generated_at_iso) {
+        const when = new Date(data.generated_at_iso);
+        if (!isNaN(when)) {
+          const text = new Intl.DateTimeFormat("en-US", {
+            timeZone: TIME_ZONE,
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZoneName: "short",
+          }).format(when);
+          return `Last updated ${text}`;
+        }
+      }
+      return data.generated_at ? `Last updated ${data.generated_at}` : "Last updated time unknown";
     }
 
     // Turns "Posted Today", "Posted 3 Days Ago", or "Posted 30+ Days Ago"
@@ -319,7 +338,7 @@
       .then(data => {
         allJobs = data.jobs || [];
 
-        el("updated").textContent = `Last updated ${data.generated_at}`;
+        el("updated").textContent = formatUpdateTime(data);
         el("stat-total").textContent = allJobs.length;
         el("stat-hospitals").textContent = unique(allJobs.map(j => j.hospital)).length;
 

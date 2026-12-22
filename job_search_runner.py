@@ -47,7 +47,8 @@ def main():
     # keeps the last good results on the page.
     if jobs or not failures:
         payload = {"generated_at": now.strftime("%Y-%m-%d %H:%M %Z"),
-                   "count": len(jobs), "failures": failures, "jobs": jobs}
+               "generated_at_iso": now.isoformat(timespec="seconds"),
+               "count": len(jobs), "failures": failures, "jobs": jobs}
         (page_dir / "jobs_latest.json").write_text(
             json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     else:
