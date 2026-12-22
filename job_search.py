@@ -105,7 +105,7 @@ def title_matches(title, role):
     return all(word[:5] in title for word in role.lower().split())
 
 
-def search_jobs(hospitals=None, roles=None, strict_titles=True,
+def search_jobs(hospitals=None, roles=None, strict_titles=False,
                 output_file="jobs.csv"):
     """Search the chosen hospitals for the chosen role titles.
 
