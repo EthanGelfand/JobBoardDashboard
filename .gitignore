@@ -2,7 +2,7 @@
 .venv/
 venev/
 
-# Generated job search output (CSVs stay local; docs/jobs_latest.json is committed by the bot)
+# Generated job search output (CSVs stay local)
 output/
 test_output/
 
