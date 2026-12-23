@@ -110,12 +110,24 @@
       color: var(--muted);
       white-space: nowrap;
     }
+    
     tr:last-child td { border-bottom: none; }
     td.title a { color: var(--accent); text-decoration: none; font-weight: 500; }
     td.title a:hover { text-decoration: underline; }
     td.muted { color: var(--muted); white-space: nowrap; }
 
     .empty { padding: 2rem; text-align: center; color: var(--muted); }
+
+    .search-form { border: 1px solid var(--line); border-radius: 6px; padding: 0.9rem 1rem;
+                   margin-bottom: 1.25rem; }
+    .search-form fieldset { border: none; padding: 0; margin: 0 0 0.75rem; }
+    .search-form legend { font-size: 0.9rem; color: var(--muted); padding: 0; margin-bottom: 0.35rem; }
+    .checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.9rem; }
+    .search-form label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .search-form label.check { display: flex; align-items: center; gap: 0.4rem; }
+    .search-form input[type="text"] { width: 100%; margin-top: 0.25rem; }
+    .form-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    #run-status { font-size: 0.9rem; color: var(--muted); }
 
     footer {
       margin-top: 2rem;
@@ -139,6 +151,25 @@
       <h1>Research Job Board</h1>
       <p id="updated">Loading latest results...</p>
     </header>
+
+    <form class="search-form" id="search-form">
+      <fieldset>
+        <legend>Hospitals</legend>
+        <div id="hospital-options" class="checks">Loading...</div>
+      </fieldset>
+      <label>
+        Job titles (comma-separated)
+        <input type="text" id="run-roles" value="Clinical Research Coordinator">
+      </label>
+      <label class="check">
+        <input type="checkbox" id="run-strict" checked>
+        Only keep titles that match
+      </label>
+      <div class="form-actions">
+        <button id="run" type="submit">Run search</button>
+        <span id="run-status"></span>
+      </div>
+    </form>
 
     <div class="summary">
       <div><strong id="stat-total">–</strong>Jobs found</div>
@@ -204,7 +235,6 @@
     }
 
     // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
-    // Falls back to the text the runner saved if no exact timestamp exists.
     function formatUpdateTime(data) {
       if (data.generated_at_iso) {
         const when = new Date(data.generated_at_iso);
@@ -330,39 +360,104 @@
       return [...new Set(values.filter(Boolean))].sort();
     }
 
-    fetch("jobs_latest.json", { cache: "no-store" })
-      .then(response => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-      .then(data => {
-        allJobs = data.jobs || [];
+    // Loads jobs_latest.json and refreshes the header, dropdowns, and table
+    async function loadData() {
+      const response = await fetch("jobs_latest.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      allJobs = data.jobs || [];
 
-        el("updated").textContent = formatUpdateTime(data);
-        el("stat-total").textContent = allJobs.length;
-        el("stat-hospitals").textContent = unique(allJobs.map(j => j.hospital)).length;
+      el("updated").textContent = formatUpdateTime(data);
+      el("stat-total").textContent = allJobs.length;
+      el("stat-hospitals").textContent = unique(allJobs.map(j => j.hospital)).length;
 
-        fillSelect(el("hospital"), unique(allJobs.map(j => j.hospital)));
-        fillSelect(el("role"), unique(allJobs.map(j => j.role_searched)));
+      // Rebuild the dropdowns, keeping the current selection if it still exists
+      for (const [select, values] of [
+        [el("hospital"), unique(allJobs.map(j => j.hospital))],
+        [el("role"), unique(allJobs.map(j => j.role_searched))],
+      ]) {
+        const current = select.value;
+        select.textContent = "";
+        select.appendChild(new Option(select.id === "hospital" ? "All hospitals" : "All roles", ""));
+        fillSelect(select, values);
+        select.value = values.includes(current) ? current : "";
+      }
 
-        if (data.failures && data.failures.length) {
-          const warning = el("warning");
-          warning.textContent = `Some searches could not finish: ${data.failures.join(", ")}. Results from other hospitals are still shown.`;
-          warning.style.display = "block";
-        }
-        render();
-      })
-      .catch(error => {
-        el("updated").textContent = "Could not load the latest results.";
-        el("empty").textContent = `Error: ${error.message}`;
-        el("empty").style.display = "block";
-      });
+      const warning = el("warning");
+      if (data.failures && data.failures.length) {
+        warning.textContent = `Some searches could not finish: ${data.failures.join(", ")}. Results from other hospitals are still shown.`;
+        warning.style.display = "block";
+      } else {
+        warning.style.display = "none";
+      }
+      render();
+    }
+
+    async function loadHospitalOptions() {
+      const response = await fetch("/options");
+      const { hospitals } = await response.json();
+      const box = el("hospital-options");
+      box.textContent = "";
+      for (const [key, name] of Object.entries(hospitals)) {
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "hospital";
+        checkbox.value = key;
+        checkbox.checked = key === "mgb";
+        label.append(checkbox, ` ${name}`);
+        box.appendChild(label);
+      }
+    }
+
+    async function runSearch(event) {
+      event.preventDefault();
+      const button = el("run");
+      const status = el("run-status");
+
+      const hospitals = [...document.querySelectorAll('input[name="hospital"]:checked')]
+        .map(box => box.value);
+      const roles = el("run-roles").value;
+
+      button.disabled = true;
+      status.textContent = "Searching... this can take a few minutes.";
+      try {
+        const response = await fetch("/run-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            hospitals,
+            roles,
+            strict_titles: el("run-strict").checked,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+
+        status.textContent = `Done. ${result.count} jobs found.`;
+        await loadData();
+      } catch (error) {
+        status.textContent = `Search failed: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     el("search").addEventListener("input", render);
     el("hospital").addEventListener("change", render);
     el("role").addEventListener("change", render);
     el("sort").addEventListener("change", render);
     el("download").addEventListener("click", downloadCsv);
+    el("search-form").addEventListener("submit", runSearch);
+
+    loadHospitalOptions().catch(() => {
+      el("hospital-options").textContent = "Start server.py to run searches.";
+    });
+    loadData().catch(error => {
+      el("updated").textContent = "Could not load the latest results.";
+      el("empty").textContent = `Error: ${error.message}`;
+      el("empty").style.display = "block";
+    });
   </script>
 </body>
 </html>
