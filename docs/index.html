@@ -211,12 +211,6 @@
       </table>
       <div class="empty" id="empty" style="display: none;"></div>
     </div>
-
-    <footer>
-      Results refresh automatically each morning.
-      <a href="https://github.com/EthanGelfand/JobBoardDashboard/actions/workflows/job_search.yml">Run a search now</a>
-      (requires a GitHub login; the page updates a few minutes after the run finishes).
-    </footer>
   </div>
 
   <script>
@@ -235,14 +229,18 @@
     }
 
     // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
+    // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
     function formatUpdateTime(data) {
       if (data.generated_at_iso) {
         const when = new Date(data.generated_at_iso);
         if (!isNaN(when)) {
           const text = new Intl.DateTimeFormat("en-US", {
             timeZone: TIME_ZONE,
-            dateStyle: "medium",
-            timeStyle: "short",
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
             timeZoneName: "short",
           }).format(when);
           return `Last updated ${text}`;
