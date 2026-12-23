@@ -13,6 +13,8 @@ import time
 from datetime import date
 
 import requests
+import json
+import re
 
 # To add a Workday hospital, copy an entry. From a URL like
 # https://TENANT.wd1.myworkdayjobs.com/SITE
@@ -32,9 +34,11 @@ HOSPITALS = {
     "danafarber": {"name": "Dana-Farber", "type": "workday",
                    "host": "danafarber.wd5.myworkdayjobs.com",
                    "tenant": "danafarber", "site": "dana-farber"},
-    "atrius": {"name": "Atrius Health", "type": "workday",
-               "host": "TENANT.wd1.myworkdayjobs.com",
-               "tenant": "TENANT", "site": "SITE"},
+    "bch": {"name": "Boston Children's Hospital", "type": "jsonp",
+            "api": "https://jobsapi-google.m-cloud.io/api/job/search",
+            "company": "companies/8fb8d45a-cbb2-48b9-b438-d16a91fb3bef",
+            "filter": 'ats_portalid="Kenexa"',
+            "callback": "CWS.jobs.jobCallback", "page_size": 12},
 }
 
 DEFAULT_ROLES = ["Clinical Research Coordinator"]
@@ -90,9 +94,57 @@ def search_workday(board, query, session):
             break
         time.sleep(PAGE_DELAY)  # be polite to the server
 
+# Matches JSONP like CWS.jobs.jobCallback({...}), whatever the callback name is
+JSONP_RE = re.compile(r"^\s*[\w.]+\((.*)\)\s*;?\s*$", re.S)
+
+
+def search_jsonp(board, query, session):
+    """Yield every posting a JSONP job API returns for one query."""
+    offset, total = 0, None
+
+    while True:
+        response = session.get(board["api"], timeout=30, params={
+            "callback": board["callback"],
+            "pageSize": board["page_size"],
+            "offset": offset,
+            "companyName": board["company"],
+            "query": query,
+            "customAttributeFilter": board["filter"],
+            "orderBy": "relevance desc",
+        })
+        response.raise_for_status()
+
+        match = JSONP_RE.match(response.text)
+        if not match:
+            raise ValueError("response was not in the expected JSONP format")
+        data = json.loads(match.group(1))
+
+        if total is None:  # only trust the count from the first page
+            total = data.get("totalHits", 0)
+        results = data.get("searchResults") or []
+
+        for item in results:
+            job = item.get("job") or {}
+            url = job.get("url")
+            if not url:
+                continue
+            yield {
+                "title": job.get("title", ""),
+                "location": ", ".join(
+                    part for part in (job.get("primary_city"),
+                                      job.get("primary_state")) if part),
+                "posted": (job.get("open_date") or "")[:10],  # keep YYYY-MM-DD
+                "job_id": job.get("ref") or str(job.get("id", "")),
+                "url": url,
+            }
+
+        offset += board["page_size"]
+        if not results or offset >= total:
+            break
+        time.sleep(PAGE_DELAY)
 
 # Non-Workday sites get their own function, registered here.
-SCRAPERS = {"workday": search_workday}
+SCRAPERS = {"workday": search_workday, "jsonp": search_jsonp}
 
 
 def title_matches(title, role):
