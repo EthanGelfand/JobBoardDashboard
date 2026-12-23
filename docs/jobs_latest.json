@@ -1,10 +1,8 @@
 {
-  "generated_at": "2026-12-23 16:18 EST",
-  "generated_at_iso": "2026-12-23T16:18:03-05:00",
-  "count": 82,
-  "failures": [
-    "Atrius Health (Clinical Research Coordinator)"
-  ],
+  "generated_at": "2026-12-23 17:09 EST",
+  "generated_at_iso": "2026-12-23T17:09:35-05:00",
+  "count": 93,
+  "failures": [],
   "jobs": [
     {
       "title": "Clinical Research Coordinator",
@@ -157,6 +155,86 @@
       "date_pulled": "2026-12-23"
     },
     {
+      "title": "Clinical Research Assistant",
+      "location": "Brookline, MA",
+      "posted": "2026-11-17",
+      "job_id": "87603BR",
+      "url": "https://jobs.bostonchildrens.org/job/24221203/clinical-research-assistant-brookline-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant",
+      "location": "Boston, MA",
+      "posted": "2026-12-15",
+      "job_id": "87904BR",
+      "url": "https://jobs.bostonchildrens.org/job/24321764/clinical-research-assistant-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant",
+      "location": "Boston, MA",
+      "posted": "2026-12-21",
+      "job_id": "87995BR",
+      "url": "https://jobs.bostonchildrens.org/job/24338127/clinical-research-assistant-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant",
+      "location": "Boston, MA",
+      "posted": "2026-12-17",
+      "job_id": "87960BR",
+      "url": "https://jobs.bostonchildrens.org/job/24329196/clinical-research-assistant-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant - GUARDIAN Study",
+      "location": "Boston, MA",
+      "posted": "2026-12-16",
+      "job_id": "87875BR",
+      "url": "https://jobs.bostonchildrens.org/job/24326487/clinical-research-assistant-guardian-study-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant - Levin Lab",
+      "location": "Brookline, MA",
+      "posted": "2026-12-21",
+      "job_id": "86703BR",
+      "url": "https://jobs.bostonchildrens.org/job/23867714/clinical-research-assistant-levin-lab-brookline-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant-Electrocardiogram Core Lab",
+      "location": "Boston, MA",
+      "posted": "2026-12-15",
+      "job_id": "87638BR",
+      "url": "https://jobs.bostonchildrens.org/job/24227352/clinical-research-assistant-electrocardiogram-core-lab-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Assistant",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Senior Clinical Research Coordinator",
+      "location": "Boston, MA",
+      "posted": "2026-12-18",
+      "job_id": "87954BR",
+      "url": "https://jobs.bostonchildrens.org/job/24330119/senior-clinical-research-coordinator-boston-ma/",
+      "hospital": "Boston Children's Hospital",
+      "role_searched": "Clinical Research Coordinator",
+      "date_pulled": "2026-12-23"
+    },
+    {
       "title": "Clinical Research Coordinator I, Neurology",
       "location": "Boston",
       "posted": "Posted Yesterday",
@@ -174,6 +252,16 @@
       "url": "https://bmc.wd1.myworkdayjobs.com/BMC/job/Boston/Clinical-Research-Coordinator-II--Cancer-and-Hematology-Clinical-Research-Program_49970",
       "hospital": "Boston Medical Center",
       "role_searched": "Clinical Research Coordinator",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Assistant Clinical Research Manager - Center of Early Detection & Interception of Blood Cancers Interventional Clinical Trials",
+      "location": "Brookline Job Posting Location",
+      "posted": "Posted 30+ Days Ago",
+      "job_id": "JR-5836",
+      "url": "https://danafarber.wd5.myworkdayjobs.com/dana-farber/job/Brookline-Job-Posting-Location/Assistant-Clinical-Research-Manager---Center-of-Early-Detection---Intervention-Blood-Cancers-Interventional-Clinical-Trials_JR-5836-2",
+      "hospital": "Dana-Farber",
+      "role_searched": "Clinical Research Assistant",
       "date_pulled": "2026-12-23"
     },
     {
@@ -254,6 +342,16 @@
       "url": "https://massgeneralbrigham.wd1.myworkdayjobs.com/MGBExternal/job/Boston-MA/CLINICAL-RESEARCH-COORDINATOR-I-RENAL-DIVISION_RQ4088635",
       "hospital": "Mass General Brigham",
       "role_searched": "Clinical Research Coordinator",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Assistant II Neuroscience Clinical Trials",
+      "location": "Boston-MA",
+      "posted": "Posted 9 Days Ago",
+      "job_id": "RQ4085531",
+      "url": "https://massgeneralbrigham.wd1.myworkdayjobs.com/MGBExternal/job/Boston-MA/Clinical-Research-Assistant-II-Neuroscience-Clinical-Trials_RQ4085531",
+      "hospital": "Mass General Brigham",
+      "role_searched": "Clinical Research Assistant",
       "date_pulled": "2026-12-23"
     },
     {
@@ -764,6 +862,16 @@
       "url": "https://massgeneralbrigham.wd1.myworkdayjobs.com/MGBExternal/job/Boston-MA/Clinical-Research-Coordinator-l-Bilingual-Spanish_RQ4089243",
       "hospital": "Mass General Brigham",
       "role_searched": "Clinical Research Coordinator",
+      "date_pulled": "2026-12-23"
+    },
+    {
+      "title": "Clinical Research Inventory Assistant",
+      "location": "Boston-MA",
+      "posted": "Posted 30+ Days Ago",
+      "job_id": "RQ4086157",
+      "url": "https://massgeneralbrigham.wd1.myworkdayjobs.com/MGBExternal/job/Boston-MA/Clinical-Research-Inventory-Assistant_RQ4086157",
+      "hospital": "Mass General Brigham",
+      "role_searched": "Clinical Research Assistant",
       "date_pulled": "2026-12-23"
     },
     {
