@@ -18,6 +18,9 @@ EASTERN = ZoneInfo("America/New_York")
 PAGE_DIR = Path("docs").resolve()
 CSV_DIR = Path("output")
 MAX_ROLES = 5
+MAX_KEYWORDS = 10
+# Needed for filtering, but not by the page
+INTERNAL_KEYS = {"description", "detail_url"}
 
 app = Flask(__name__)
 search_lock = threading.Lock()  # only one search at a time
@@ -55,6 +58,7 @@ def run_search():
 
     hospitals = clean_list(body.get("hospitals"))
     roles = clean_list(body.get("roles"))
+    keywords = clean_list(body.get("keywords"))
     strict = bool(body.get("strict_titles", True))
 
     if not hospitals:
@@ -64,10 +68,12 @@ def run_search():
         return jsonify(error=f"Unknown hospitals: {', '.join(unknown)}"), 400
     if "all" in hospitals:
         hospitals = ["all"]
-    if not roles:
-        return jsonify(error="Enter at least one job title."), 400
+    if not roles and not keywords:
+        return jsonify(error="Enter at least one job title or keyword."), 400
     if len(roles) > MAX_ROLES:
         return jsonify(error=f"Use at most {MAX_ROLES} job titles per search."), 400
+    if len(keywords) > MAX_KEYWORDS:
+        return jsonify(error=f"Use at most {MAX_KEYWORDS} keywords per search."), 400
 
     if not search_lock.acquire(blocking=False):
         return jsonify(error="A search is already running. Wait for it to finish."), 409
@@ -77,13 +83,18 @@ def run_search():
         now = datetime.now(EASTERN)
         csv_path = CSV_DIR / f"jobs_{now:%Y%m%d_%H%M}.csv"
 
-        jobs, failures = search_jobs(hospitals, roles, strict, str(csv_path))
+        # With no titles, search_jobs searches by the keywords instead
+        jobs, failures = search_jobs(hospitals, roles or None, strict,
+                                     str(csv_path), keywords=keywords or None)
 
         # Keep the last good results if every search was blocked
         if jobs or not failures:
+            page_jobs = [{k: v for k, v in job.items() if k not in INTERNAL_KEYS}
+                         for job in jobs]
             payload = {"generated_at": now.strftime("%Y-%m-%d %H:%M %Z"),
                        "generated_at_iso": now.isoformat(timespec="seconds"),
-                       "count": len(jobs), "failures": failures, "jobs": jobs}
+                       "count": len(page_jobs), "failures": failures,
+                       "jobs": page_jobs}
             (PAGE_DIR / "jobs_latest.json").write_text(
                 json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         return jsonify(count=len(jobs), failures=failures)
