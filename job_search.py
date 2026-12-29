@@ -9,6 +9,7 @@ From the command line:
 """
 import argparse
 import csv
+import html
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -48,7 +49,7 @@ MAX_ATTEMPTS = 4     # tries per page when the site returns 429
 PAGE_DELAY = 1       # seconds between pages of results
 SEARCH_DELAY = 0.5     # seconds between separate searches
 FIELDS = ["hospital", "title", "location", "posted", "job_id",
-          "role_searched", "url", "date_pulled"]
+          "role_searched", "matched_keywords", "url", "date_pulled"]
 
 
 def post_with_retry(session, url, payload):
@@ -88,6 +89,7 @@ def search_workday(board, query, session):
                 "posted": job.get("postedOn", ""),
                 "job_id": (job.get("bulletFields") or [""])[0],
                 "url": f"{base}/{board['site']}{path}",
+                "detail_url": f"{base}/wday/cxs/{board['tenant']}/{board['site']}{path}",
             }
 
         offset += PAGE_SIZE
@@ -138,6 +140,7 @@ def search_jsonp(board, query, session):
                 "posted": (job.get("open_date") or "")[:10],  # keep YYYY-MM-DD
                 "job_id": job.get("ref") or str(job.get("id", "")),
                 "url": url,
+                "description": job.get("description") or "",
             }
 
         offset += board["page_size"]
@@ -160,10 +163,30 @@ def title_matches(title, role):
     return all(word[:5] in title for word in role.lower().split())
 
 
-def search_board(key, roles, strict_titles):
+def keyword_matches(job, keywords, session):
+    """Return the keywords found as whole words in the job's description."""
+    text = job.get("description")
+    if text is None:  # Workday needs one extra request per job
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            time.sleep(SEARCH_DELAY)
+            response = session.get(job["detail_url"], timeout=30)
+            if response.status_code != 429 or attempt == MAX_ATTEMPTS:
+                break
+            time.sleep(10 * attempt)
+        response.raise_for_status()
+        text = response.json().get("jobPostingInfo", {}).get("jobDescription", "")
+    # Strip HTML tags and collapse whitespace
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    text = " ".join(text.split()).lower()
+    return [k for k in keywords
+            if re.search(rf"(?<!\w){re.escape(k.lower())}(?!\w)", text)]
+
+
+def search_board(key, roles, strict_titles, keywords=None):
     """Run every role search for one hospital. Returns (jobs, failures)."""
     board = HOSPITALS[key]
     rows, failures = [], []
+    checked = {}  # url -> matched keywords, so each job is fetched once
 
     # One session per thread
     with requests.Session() as session:
@@ -178,7 +201,15 @@ def search_board(key, roles, strict_titles):
                 for job in SCRAPERS[board["type"]](board, role, session):
                     if strict_titles and not title_matches(job["title"], role):
                         continue
-                    rows.append({**job, "hospital": board["name"],
+                    matched = []
+                    if keywords:
+                        url = job["url"]
+                        if url not in checked:
+                            checked[url] = keyword_matches(job, keywords, session)
+                        matched = checked[url]
+                        if not matched:
+                            continue
+                    rows.append({**job, "matched_keywords": ", ".join(matched), "hospital": board["name"],
                                  "role_searched": role,
                                  "date_pulled": date.today().isoformat()})
                     kept += 1
@@ -191,7 +222,7 @@ def search_board(key, roles, strict_titles):
 
 
 def search_jobs(hospitals=None, roles=None, strict_titles=False,
-                output_file="jobs.csv"):
+                output_file="jobs.csv", keywords=None):
     """Search the chosen hospitals for the chosen role titles.
 
     hospitals: keys from HOSPITALS, e.g. ["mgb"], or "all".
@@ -199,11 +230,19 @@ def search_jobs(hospitals=None, roles=None, strict_titles=False,
     roles: job titles to search for. None means DEFAULT_ROLES.
     strict_titles: drop results whose title doesn't match the role.
     output_file: CSV path, or None to skip writing a file.
+    keywords: keep jobs whose description has any of these. Without
+              roles, the keywords are also used as the search terms.
 
     Returns (jobs, failures): a list of job dicts, and a list of the
     searches that failed.
     """
-    roles = DEFAULT_ROLES if roles is None else roles
+    if isinstance(keywords, str):
+        keywords = [keywords]
+    if not roles:  # None or an empty list
+        if keywords:
+            roles, strict_titles = keywords, False
+        else:
+            roles = DEFAULT_ROLES
     # Accept a single string as well as a list
     if isinstance(hospitals, str):
         hospitals = [hospitals]
@@ -222,7 +261,8 @@ def search_jobs(hospitals=None, roles=None, strict_titles=False,
     # One thread per hospital; each still paces its own requests
     with ThreadPoolExecutor(max_workers=max(1, len(hospitals))) as pool:
         results = pool.map(
-            lambda key: search_board(key, roles, strict_titles), hospitals)
+            lambda key: search_board(key, roles, strict_titles, keywords),
+            hospitals)
         for rows, failed in results:
             for job in rows:
                 found.setdefault(job["url"], job)  # list each job once
@@ -233,7 +273,8 @@ def search_jobs(hospitals=None, roles=None, strict_titles=False,
     if output_file:
         # utf-8-sig makes Excel read special characters correctly
         with open(output_file, "w", newline="", encoding="utf-8-sig") as file:
-            writer = csv.DictWriter(file, fieldnames=FIELDS)
+            writer = csv.DictWriter(file, fieldnames=FIELDS,
+                                    extrasaction="ignore")
             writer.writeheader()
             writer.writerows(jobs)
         print(f"\nSaved {len(jobs)} jobs to {output_file}")
@@ -245,13 +286,16 @@ def main():
     parser = argparse.ArgumentParser(description="Search hospital job boards.")
     parser.add_argument("--hospitals", nargs="+", choices=["all", *HOSPITALS])
     parser.add_argument("--roles", nargs="+")
+    parser.add_argument("--keywords", nargs="+",
+                        help="keep jobs whose description has any of these")
     parser.add_argument("--all-titles", action="store_true",
                         help="keep every result the job board returns")
     parser.add_argument("--output", default="jobs.csv")
     args = parser.parse_args()
 
     _, failures = search_jobs(args.hospitals, args.roles,
-                              not args.all_titles, args.output)
+                              not args.all_titles, args.output,
+                              args.keywords)
     if failures:
         raise SystemExit(f"Some searches failed: {', '.join(failures)}")
 

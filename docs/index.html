@@ -110,7 +110,7 @@
       color: var(--muted);
       white-space: nowrap;
     }
-    
+
     tr:last-child td { border-bottom: none; }
     td.title a { color: var(--accent); text-decoration: none; font-weight: 500; }
     td.title a:hover { text-decoration: underline; }
@@ -161,6 +161,11 @@
         Job titles (comma-separated)
         <input type="text" id="run-roles" value="Clinical Research Coordinator">
       </label>
+      <label>
+        Description keywords (comma-separated, any one matches)
+        <input type="text" id="run-keywords"
+               placeholder="e.g. REDCap, oncology. Clear job titles to search by keywords only">
+      </label>
       <label class="check">
         <input type="checkbox" id="run-strict" checked>
         Only keep titles that match
@@ -180,7 +185,7 @@
     <div class="warning" id="warning"></div>
 
     <div class="filters">
-      <input type="search" id="search" placeholder="Search title, location, or job ID">
+      <input type="search" id="search" placeholder="Search title, location, job ID, or keyword">
       <select id="hospital"><option value="">All hospitals</option></select>
       <select id="role"><option value="">All roles</option></select>
       <select id="sort">
@@ -205,6 +210,7 @@
             <th>Location</th>
             <th>Posted</th>
             <th>Job ID</th>
+            <th>Keywords</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -228,7 +234,6 @@
       }
     }
 
-    // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
     // Shows the update time in Eastern time, e.g. "Dec 22, 2026, 9:02 AM EST".
     function formatUpdateTime(data) {
       if (data.generated_at_iso) {
@@ -269,7 +274,8 @@
         if (hospital && job.hospital !== hospital) return false;
         if (role && job.role_searched !== role) return false;
         if (term) {
-          const haystack = [job.title, job.location, job.job_id, job.hospital]
+          const haystack = [job.title, job.location, job.job_id, job.hospital,
+                            job.matched_keywords]
             .join(" ").toLowerCase();
           if (!haystack.includes(term)) return false;
         }
@@ -326,7 +332,8 @@
           titleCell,
           cell(job.location),
           cell(job.posted, "muted"),
-          cell(job.job_id, "muted")
+          cell(job.job_id, "muted"),
+          cell(job.matched_keywords)
         );
         rows.appendChild(row);
       }
@@ -340,7 +347,7 @@
     function downloadCsv() {
       const jobs = applyFilters();
       const columns = ["hospital", "title", "location", "posted", "job_id",
-                       "role_searched", "url", "date_pulled"];
+                       "role_searched", "matched_keywords", "url", "date_pulled"];
       const lines = [columns.join(",")];
       for (const job of jobs) {
         lines.push(columns.map(column => csvEscape(job[column])).join(","));
@@ -416,6 +423,7 @@
       const hospitals = [...document.querySelectorAll('input[name="hospital"]:checked')]
         .map(box => box.value);
       const roles = el("run-roles").value;
+      const keywords = el("run-keywords").value;
 
       button.disabled = true;
       status.textContent = "Searching... this can take a few minutes.";
@@ -426,6 +434,7 @@
           body: JSON.stringify({
             hospitals,
             roles,
+            keywords,
             strict_titles: el("run-strict").checked,
           }),
         });
