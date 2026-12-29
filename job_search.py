@@ -10,6 +10,7 @@ From the command line:
 import argparse
 import csv
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import requests
@@ -44,8 +45,8 @@ HOSPITALS = {
 DEFAULT_ROLES = ["Clinical Research Coordinator"]
 PAGE_SIZE = 20       # Workday's maximum per request
 MAX_ATTEMPTS = 4     # tries per page when the site returns 429
-PAGE_DELAY = 2       # seconds between pages of results
-SEARCH_DELAY = 1     # seconds between separate searches
+PAGE_DELAY = 1       # seconds between pages of results
+SEARCH_DELAY = 0.5     # seconds between separate searches
 FIELDS = ["hospital", "title", "location", "posted", "job_id",
           "role_searched", "url", "date_pulled"]
 
@@ -93,6 +94,7 @@ def search_workday(board, query, session):
         if not postings or offset >= total:
             break
         time.sleep(PAGE_DELAY)  # be polite to the server
+
 
 # Matches JSONP like CWS.jobs.jobCallback({...}), whatever the callback name is
 JSONP_RE = re.compile(r"^\s*[\w.]+\((.*)\)\s*;?\s*$", re.S)
@@ -143,6 +145,7 @@ def search_jsonp(board, query, session):
             break
         time.sleep(PAGE_DELAY)
 
+
 # Non-Workday sites get their own function, registered here.
 SCRAPERS = {"workday": search_workday, "jsonp": search_jsonp}
 
@@ -155,6 +158,36 @@ def title_matches(title, role):
     """
     title = title.lower()
     return all(word[:5] in title for word in role.lower().split())
+
+
+def search_board(key, roles, strict_titles):
+    """Run every role search for one hospital. Returns (jobs, failures)."""
+    board = HOSPITALS[key]
+    rows, failures = [], []
+
+    # One session per thread
+    with requests.Session() as session:
+        session.headers.update({"Accept": "application/json",
+                                "User-Agent": "Mozilla/5.0 (personal job search)"})
+        for i, role in enumerate(roles):
+            if i:
+                time.sleep(SEARCH_DELAY)  # spacing between searches
+            print(f"{board['name']}: searching '{role}'...")
+            kept = 0
+            try:
+                for job in SCRAPERS[board["type"]](board, role, session):
+                    if strict_titles and not title_matches(job["title"], role):
+                        continue
+                    rows.append({**job, "hospital": board["name"],
+                                 "role_searched": role,
+                                 "date_pulled": date.today().isoformat()})
+                    kept += 1
+                print(f"{board['name']}: {kept} matching '{role}'")
+            except (requests.RequestException, ValueError) as error:
+                print(f"{board['name']}: FAILED '{role}': {error}")
+                failures.append(f"{board['name']} ({role})")
+
+    return rows, failures
 
 
 def search_jobs(hospitals=None, roles=None, strict_titles=False,
@@ -184,32 +217,16 @@ def search_jobs(hospitals=None, roles=None, strict_titles=False,
         raise ValueError(f"Unknown hospitals {unknown}. "
                          f"Choose from {['all', *HOSPITALS]}")
 
-    session = requests.Session()
-    session.headers.update({"Accept": "application/json",
-                            "User-Agent": "Mozilla/5.0 (personal job search)"})
     found, failures = {}, []
 
-    for key in hospitals:
-        board = HOSPITALS[key]
-        for role in roles:
-            time.sleep(SEARCH_DELAY)  # spacing between searches
-            print(f"{board['name']}: searching '{role}'...")
-            kept = 0
-            try:
-                for job in SCRAPERS[board["type"]](board, role, session):
-                    if strict_titles and not title_matches(job["title"], role):
-                        continue
-                    # Keyed by URL so a job matching two roles appears once
-                    found.setdefault(job["url"], {
-                        **job, "hospital": board["name"],
-                        "role_searched": role,
-                        "date_pulled": date.today().isoformat(),
-                    })
-                    kept += 1
-                print(f"  {kept} matching jobs")
-            except (requests.RequestException, ValueError) as error:
-                print(f"  FAILED: {error}")
-                failures.append(f"{board['name']} ({role})")
+    # One thread per hospital; each still paces its own requests
+    with ThreadPoolExecutor(max_workers=max(1, len(hospitals))) as pool:
+        results = pool.map(
+            lambda key: search_board(key, roles, strict_titles), hospitals)
+        for rows, failed in results:
+            for job in rows:
+                found.setdefault(job["url"], job)  # list each job once
+            failures.extend(failed)
 
     jobs = sorted(found.values(), key=lambda j: (j["hospital"], j["title"]))
 
