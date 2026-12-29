@@ -17,8 +17,8 @@ from job_search import HOSPITALS, DEFAULT_ROLES, search_jobs
 EASTERN = ZoneInfo("America/New_York")
 PAGE_DIR = Path("docs").resolve()
 CSV_DIR = Path("output")
-MAX_ROLES = 5
-MAX_KEYWORDS = 10
+MAX_ROLES = 15
+MAX_KEYWORDS = 15
 # Needed for filtering, but not by the page
 INTERNAL_KEYS = {"description", "detail_url"}
 
